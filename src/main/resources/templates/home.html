@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主页 - 校园结伴跑</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background-color: #f0fdf4;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        /* 头部 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .header-left h1 {
+            color: #065f46;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header-left .welcome {
+            color: #374151;
+            margin-top: 6px;
+        }
+        .logout-btn {
+            color: #ef4444;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .logout-btn:hover {
+            text-decoration: underline;
+        }
+        /* 卡片通用 */
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.1);
+        }
+        .card-title {
+            font-size: 18px;
+            color: #065f46;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        /* 按钮样式 */
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn:hover {
+            opacity: 0.9;
+        }
+        .btn-green {
+            background: #10b981;
+            color: #fff;
+        }
+        .btn-green-light {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        /* 输入框 */
+        .invite-input {
+            padding: 10px 14px;
+            border: 1px solid #d1fae5;
+            border-radius: 10px;
+            font-size: 14px;
+            width: 200px;
+        }
+        /* 布局 */
+        .team-actions, .run-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .run-status {
+            margin-top: 12px;
+            color: #4b5563;
+        }
+        /* 战绩 */
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+        .stat-item .num {
+            font-size: 28px;
+            color: #10b981;
+            font-weight: 600;
+        }
+        .stat-item .label {
+            font-size: 14px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+        /* 排行榜 */
+        .rank-list {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .rank-list th,
+        .rank-list td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .rank-list th {
+            color: #374151;
+            font-weight: 500;
+        }
+        /* 历史 */
+        .history-actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- 头部 -->
+    <div class="header">
+        <div class="header-left">
+            <h1>🏃 校园结伴跑</h1>
+            <div class="welcome" id="welcomeText">欢迎，加载中...</div>
+        </div>
+        <a href="/login" class="logout-btn" onclick="logout()">退出登录</a>
+    </div>
+
+    <!-- 组队模块 -->
+    <div class="card">
+        <div class="card-title">👥 组队</div>
+        <div class="team-actions">
+            <button class="btn btn-green" onclick="openCreateTeam()">创建队伍</button>
+            <input type="text" class="invite-input" id="teamInviteCode" placeholder="输入6位邀请码" maxlength="6">
+            <button class="btn btn-green-light" onclick="joinTeam()">加入队伍</button>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-green" id="startTeamRunBtn" onclick="startTeamRun()" style="display:none;">队长：开始团队跑步</button>
+            <button class="btn btn-green-light" id="finishTeamRunBtn" onclick="finishTeamRun()" style="display:none;">队长：结束团队跑步</button>
+        </div>
+        <div class="run-status" id="teamRunStatus"></div>
+    </div>
+
+    <!-- 单人跑步模块 -->
+    <div class="card">
+        <div class="card-title">🏃 单人跑步</div>
+        <div class="run-actions">
+            <button class="btn btn-green" id="runBtn" onclick="toggleRun()">开始跑步</button>
+        </div>
+        <div class="run-status" id="runStatus">点击按钮开始记录跑步</div>
+    </div>
+
+    <!-- 我的战绩 -->
+    <div class="card">
+        <div class="card-title">📊 我的战绩</div>
+        <div class="stats">
+            <div class="stat-item">
+                <div class="num" id="runCount">0</div>
+                <div class="label">跑步次数</div>
+            </div>
+            <div class="stat-item">
+                <div class="num" id="totalKm">0</div>
+                <div class="label">总里程(km)</div>
+            </div>
+            <div class="stat-item">
+                <div class="num" id="totalMin">0</div>
+                <div class="label">总时长(min)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 运动排行榜 -->
+    <div class="card">
+        <div class="card-title">🏆 运动排行榜</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <button class="btn btn-green-light" onclick="loadRank('km')">按里程</button>
+            <button class="btn btn-green-light" onclick="loadRank('count')">按次数</button>
+        </div>
+        <table class="rank-list">
+            <thead>
+            <tr>
+                <th>排名</th>
+                <th>用户名</th>
+                <th>数据</th>
+            </tr>
+            </thead>
+            <tbody id="rankBody">
+            <tr>
+                <td>1</td>
+                <td>test01</td>
+                <td>0 km</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 跑步历史 -->
+    <div class="card">
+        <div class="card-title">📜 跑步历史</div>
+        <div class="history-actions">
+            <button class="btn btn-green-light" onclick="loadHistory()">刷新</button>
+        </div>
+        <div id="historyList" style="margin-top:12px;color:#6b7280;">暂无跑步记录</div>
+    </div>
+</div>
+
+<script>
+    let isRunning = false;
+    let currentRunId = null;
+    let myTeamId = null;   // 关键：存当前用户的队伍ID
+    let isTeamLeader = false;
+
+    window.onload = function () {
+        axios.get("/user/info")
+            .then(res => {
+                if (res.data.code === 200) {
+                    document.getElementById("welcomeText").innerText = "欢迎，" + res.data.data.username;
+                } else {
+                    alert("请先登录");
+                    location.href = "/login";
+                }
+            })
+            .catch(() => {
+                alert("请先登录");
+                location.href = "/login";
+            });
+    };
+
+    // 单人跑步
+    function toggleRun() {
+        const btn = document.getElementById("runBtn");
+        const status = document.getElementById("runStatus");
+        if (!isRunning) {
+            axios.post("/run/start")
+                .then(res => {
+                    if (res.data.code === 200) {
+                        currentRunId = res.data.data;
+                        isRunning = true;
+                        btn.innerText = "结束跑步";
+                        status.innerText = "跑步中...";
+                    } else {
+                        alert(res.data.msg);
+                    }
+                })
+                .catch(() => alert("请求失败"));
+        } else {
+            if (!currentRunId) return;
+            axios.post("/run/finish", { runRecordId: currentRunId })
+                .then(res => {
+                    if (res.data.code === 200) {
+                        isRunning = false;
+                        btn.innerText = "开始跑步";
+                        status.innerText = "跑步已结束";
+                        currentRunId = null;
+                    } else {
+                        alert(res.data.msg);
+                    }
+                })
+                .catch(() => alert("请求失败"));
+        }
+    }
+
+    // ========== 团队核心（这次肯定没问题） ==========
+    function openCreateTeam() {
+        axios.post("/team/create", "", {
+            headers: { "Content-Type": "application/x-www-form-urlencoded" }
+        })
+            .then(res => {
+                if (res.data.code === 200) {
+                    alert("队伍创建成功！邀请码：" + res.data.data.code);
+                    myTeamId = res.data.data.id;   // 关键：保存 teamId
+                    isTeamLeader = true;
+                    showTeamRunBtn();
+                } else {
+                    alert(res.data.msg);
+                }
+            })
+            .catch(() => alert("请求失败"));
+    }
+
+    function joinTeam() {
+        const code = document.getElementById("teamInviteCode").value.trim();
+        if (!/^\d{6}$/.test(code)) {
+            alert("请输入6位数字邀请码");
+            return;
+        }
+        axios.post("/team/join", "code=" + code, {
+            headers: { "Content-Type": "application/x-www-form-urlencoded" }
+        })
+            .then(res => {
+                if (res.data.code === 200) {
+                    alert("加入队伍成功");
+                    myTeamId = res.data.data.id;
+                    isTeamLeader = false;
+                    hideTeamRunBtn();
+                    document.getElementById("teamRunStatus").innerText = "已加入队伍，等待队长开始跑步";
+                } else {
+                    alert(res.data.msg);
+                }
+            })
+            .catch(() => alert("请求失败"));
+    }
+
+    function startTeamRun() {
+        if (!myTeamId) {
+            alert("未找到你的队伍，请先创建队伍");
+            return;
+        }
+        axios.post("/team/startRun", "teamId=" + myTeamId, {
+            headers: { "Content-Type": "application/x-www-form-urlencoded" }
+        })
+            .then(res => {
+                if (res.data.code === 200) {
+                    document.getElementById("teamRunStatus").innerText = "团队跑步进行中...";
+                } else {
+                    alert(res.data.msg);
+                }
+            })
+            .catch(() => alert("请求失败"));
+    }
+
+    function finishTeamRun() {
+        if (!myTeamId) {
+            alert("未找到你的队伍，请先创建队伍");
+            return;
+        }
+        axios.post("/team/finishRun", "teamId=" + myTeamId, {
+            headers: { "Content-Type": "application/x-www-form-urlencoded" }
+        })
+            .then(res => {
+                if (res.data.code === 200) {
+                    document.getElementById("teamRunStatus").innerText = "团队跑步已结束";
+                } else {
+                    alert(res.data.msg);
+                }
+            })
+            .catch(() => alert("请求失败"));
+    }
+
+    function showTeamRunBtn() {
+        document.getElementById("startTeamRunBtn").style.display = "inline-block";
+        document.getElementById("finishTeamRunBtn").style.display = "inline-block";
+    }
+    function hideTeamRunBtn() {
+        document.getElementById("startTeamRunBtn").style.display = "none";
+        document.getElementById("finishTeamRunBtn").style.display = "none";
+    }
+</script>
+</body>
+</html>
